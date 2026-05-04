@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로봇소프트웨어과 - 홈</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <header>
+    <div class="logo">로봇소프트웨어과</div>
+    <nav>
+      <a href="#" onclick="showSection('home')">학과소개</a>
+      <a href="#" onclick="showSection('home')">교육과정</a>
+      <a href="#" onclick="showSection('bbs')">자유게시판</a>
+      <a href="#" onclick="showSection('home')">학과공지</a>
+    </nav>
+  </header>
+
+  <!-- HOME SECTION -->
+  <main id="home-section">
+    <section class="hero">
+      <div class="hero-content">
+        <h1>로봇소프트웨어과</h1>
+        <p>자율주행, AI, 그리고 로봇 기술을 선도할 미래 지향적 인재 양성의 중심</p>
+      </div>
+    </section>
+
+    <div class="container">
+      <div class="main-content">
+        <section class="section-card" style="margin-bottom: 2rem;">
+          <h2>전공동아리</h2>
+          <p>로봇소프트웨어과의 다양한 프로젝트 그룹을 확인하세요.</p>
+          <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+            <div class="section-card" style="flex: 1; text-align: center; background: #000; color: white;">
+              <h3>MCA</h3>
+              <p>마이크로 컨트롤러 응용</p>
+            </div>
+            <div class="section-card" style="flex: 1; text-align: center;">
+              <h3>MAS</h3>
+              <p>메카트로닉스 시스템</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section-card">
+          <h2>학과앨범</h2>
+          <div style="height: 200px; background: #eee; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-top: 1rem;">
+             앨범 이미지가 여기에 표시됩니다
+          </div>
+        </section>
+      </div>
+
+      <aside class="sidebar">
+        <section class="section-card notice-section">
+          <h2>학과공지 +</h2>
+          <ul class="notice-list">
+            <li class="notice-item">[모집] 로봇 경진대회 참가자 모집</li>
+            <li class="notice-item">2026학년도 1학기 국가장학금 신청 안내</li>
+            <li class="notice-item">스마트팩토리 실무 특강 일정 공지</li>
+          </ul>
+        </section>
+
+        <section class="section-card" style="margin-top: 2rem;">
+          <h2>주요 서비스</h2>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 1rem;">
+            <div style="text-align: center; cursor: pointer;">🌐 e-서비스</div>
+            <div style="text-align: center; cursor: pointer;">📚 도서관</div>
+            <div style="text-align: center; cursor: pointer;">📝 수강신청</div>
+            <div style="text-align: center; cursor: pointer;">🆔 모바일 학생증</div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- BBS SECTION -->
+  <main id="bbs-section" style="display: none;">
+    <div class="bbs-container">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>자유게시판</h2>
+        <button class="btn btn-primary" onclick="openModal()">글쓰기</button>
+      </div>
+
+      <table id="post-table">
+        <thead>
+          <tr>
+            <th>번호</th>
+            <th>제목</th>
+            <th>작성자</th>
+            <th>날짜</th>
+          </tr>
+        </thead>
+        <tbody id="post-list">
+          <!-- Firebase data will be loaded here -->
+        </tbody>
+      </table>
+
+      <!-- Post Detail View (Hidden by default) -->
+      <div id="post-detail" style="display: none; border-top: 2px solid #2D3FE2; padding-top: 2rem;">
+        <h3 id="detail-title"></h3>
+        <p id="detail-meta" style="color: #666; font-size: 0.9rem; margin-bottom: 1rem;"></p>
+        <div id="detail-content" style="min-height: 200px; padding: 1rem; border: 1px solid #eee; border-radius: 4px; margin-bottom: 2rem;"></div>
+        
+        <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+          <button class="btn" style="background: #ccc;" onclick="closeDetail()">목록으로</button>
+          <button class="btn" style="background: #ffc107;" id="edit-btn">수정</button>
+          <button class="btn" style="background: #dc3545; color: white;" id="delete-btn">삭제</button>
+        </div>
+
+        <section class="comments">
+          <h4>댓글</h4>
+          <div id="comment-list" style="margin: 1rem 0;"></div>
+          <div style="display: flex; gap: 0.5rem;">
+            <input type="text" id="comment-input" placeholder="댓글을 입력하세요..." style="flex: 1; padding: 0.5rem;">
+            <button class="btn btn-primary" onclick="addComment()">등록</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Write/Edit Modal -->
+  <div id="post-modal">
+    <div class="modal-content">
+      <h2 id="modal-title">글 작성하기</h2>
+      <form id="post-form">
+        <input type="hidden" id="post-id">
+        <label>제목</label>
+        <input type="text" id="title-input" required>
+        <label>작성자</label>
+        <input type="text" id="author-input" required>
+        <label>내용</label>
+        <textarea id="content-input" rows="10" required></textarea>
+        <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1rem;">
+          <button type="button" class="btn" style="background: #eee;" onclick="closeModal()">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2026 로봇소프트웨어과. All rights reserved.</p>
+  </footer>
+
+  <!-- Firebase SDKs -->
+  <script type="module" src="app.js"></script>
+  <script>
+    function showSection(sectionId) {
+      document.getElementById('home-section').style.display = sectionId === 'home' ? 'block' : 'none';
+      document.getElementById('bbs-section').style.display = sectionId === 'bbs' ? 'block' : 'none';
+    }
+
+    // Modal Helpers
+    function openModal() {
+      document.getElementById('post-modal').style.display = 'flex';
+      document.getElementById('modal-title').innerText = '글 작성하기';
+      document.getElementById('post-form').reset();
+      document.getElementById('post-id').value = '';
+    }
+
+    function closeModal() {
+      document.getElementById('post-modal').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
