@@ -1,186 +1,140 @@
-// ⚠️ README: REPLACE THE CONFIG BELOW WITH YOUR PROJECT'S KEYS FROM FIREBASE CONSOLE
-// (Steps 2 and 5 in firebase_guide.md)
-
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { 
-  getFirestore, 
-  collection, 
-  addDoc, 
-  getDocs, 
-  getDoc,
-  doc, 
-  updateDoc, 
-  deleteDoc, 
-  query, 
-  orderBy, 
-  serverTimestamp,
-  arrayUnion,
-  arrayRemove
-} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyBUSkWwdh-3idUh7TvjHMAH49pgSB6RE4U",
+  authDomain: "robot-web-807d2.firebaseapp.com",
+  projectId: "robot-web-807d2",
+  storageBucket: "robot-web-807d2.firebasestorage.app",
+  messagingSenderId: "642455688287",
+  appId: "1:642455688287:web:1deacda85006e37394b7ea",
+  measurementId: "G-1DCWRCSB28"
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-
-// --- BBS Logic ---
+// 파이어베이스 호환 버전 초기화
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
 
 const postList = document.getElementById('post-list');
 const postForm = document.getElementById('post-form');
 const postTable = document.getElementById('post-table');
 const postDetail = document.getElementById('post-detail');
-const commentList = document.getElementById('comment-list');
 
-// Load Posts
-async function loadPosts() {
-  const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
-  const querySnapshot = await getDocs(q);
-  postList.innerHTML = "";
-  
-  querySnapshot.forEach((docSnap) => {
-    const post = docSnap.data();
-    const row = document.createElement('tr');
-    row.style.cursor = "pointer";
-    row.innerHTML = `
-      <td>${docSnap.id.substring(0, 5)}</td>
-      <td>${post.title}</td>
-      <td>${post.author}</td>
-      <td>${post.createdAt ? new Date(post.createdAt.seconds * 1000).toLocaleDateString() : 'Just now'}</td>
-    `;
-    row.onclick = () => viewPost(docSnap.id);
-    postList.appendChild(row);
+// 1. 글 목록 불러오기
+function loadPosts() {
+  db.collection("posts").orderBy("createdAt", "desc").get()
+    .then((querySnapshot) => {
+      if (!postList) return;
+      postList.innerHTML = "";
+      querySnapshot.forEach((docSnap) => {
+        const post = docSnap.data();
+        const row = document.createElement('tr');
+        row.style.cursor = "pointer";
+        row.innerHTML = `
+          <td>${docSnap.id.substring(0, 5)}</td>
+          <td style="font-weight:bold">${post.title}</td>
+          <td>${post.author}</td>
+          <td>${post.createdAt ? post.createdAt.toDate().toLocaleDateString() : '방금 전'}</td>
+        `;
+        row.onclick = () => viewPost(docSnap.id);
+        postList.appendChild(row);
+      });
+    })
+    .catch((error) => console.error("로딩 실패:", error));
+}
+
+// 2. 글 저장하기
+if (postForm) {
+  postForm.onsubmit = function (e) {
+    e.preventDefault();
+    const id = document.getElementById('post-id').value;
+    const title = document.getElementById('title-input').value;
+    const author = document.getElementById('author-input').value;
+    const password = document.getElementById('password-input').value;
+    const content = document.getElementById('content-input').value;
+
+    const data = {
+      title, author, content, password,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    if (id) {
+      db.collection("posts").doc(id).update(data)
+        .then(() => successSave())
+        .catch((err) => alert("저장 실패!"));
+    } else {
+      db.collection("posts").add(data)
+        .then(() => successSave())
+        .catch((err) => alert("저장 실패!"));
+    }
+    return false;
+  };
+}
+
+function successSave() {
+  alert("✅ 성공: 글이 안전하게 저장되었습니다!");
+  document.getElementById('post-modal').style.display = 'none';
+  loadPosts();
+  if (window.closeDetail) window.closeDetail();
+}
+
+// 3. 상세 보기
+function viewPost(id) {
+  db.collection("posts").doc(id).get().then((docSnap) => {
+    if (docSnap.exists) {
+      const post = docSnap.data();
+      postTable.style.display = 'none';
+      postDetail.style.display = 'block';
+      document.getElementById('detail-title').innerText = post.title;
+      document.getElementById('detail-meta').innerText = `작성자: ${post.author}`;
+      document.getElementById('detail-content').innerText = post.content;
+
+      // 수정/삭제 클릭 시 비밀번호 확인 모드 호출
+      document.getElementById('edit-btn').onclick = () => checkPassword(post.password, () => editPost(id, post));
+      document.getElementById('delete-btn').onclick = () => checkPassword(post.password, () => deletePost(id));
+    }
   });
 }
 
-// View Post Detail
-async function viewPost(id) {
-  const docRef = doc(db, "posts", id);
-  const docSnap = await getDoc(docRef);
-  
-  if (docSnap.exists()) {
-    const post = docSnap.data();
-    postTable.style.display = 'none';
-    postDetail.style.display = 'block';
-    
-    document.getElementById('detail-title').innerText = post.title;
-    document.getElementById('detail-meta').innerText = `작성자: ${post.author} | 날짜: ${post.createdAt ? new Date(post.createdAt.seconds * 1000).toLocaleString() : 'Just now'}`;
-    document.getElementById('detail-content').innerText = post.content;
+// --- 비밀번호 확인 로직 ---
+function checkPassword(correctPassword, onSuccess) {
+  const modal = document.getElementById('password-check-modal');
+  const input = document.getElementById('check-password-input');
+  const btn = document.getElementById('confirm-pwd-btn');
 
-    // Comments
-    renderComments(post.comments || [], id);
+  modal.style.display = 'flex';
+  input.focus();
 
-    // Set up Edit/Delete buttons
-    document.getElementById('edit-btn').onclick = () => editPost(id, post);
-    document.getElementById('delete-btn').onclick = () => deletePost(id);
-    window.currentPostId = id; // Store for comment addition
-  }
-}
-
-function closeDetail() {
-  postTable.style.display = 'table';
-  postDetail.style.display = 'none';
-  loadPosts();
-}
-
-// Add/Update Post
-postForm.onsubmit = async (e) => {
-  e.preventDefault();
-  const id = document.getElementById('post-id').value;
-  const title = document.getElementById('title-input').value;
-  const author = document.getElementById('author-input').value;
-  const content = document.getElementById('content-input').value;
-
-  try {
-    if (id) {
-      // Update
-      const docRef = doc(db, "posts", id);
-      await updateDoc(docRef, { title, author, content });
+  btn.onclick = () => {
+    if (input.value === correctPassword) {
+      modal.style.display = 'none';
+      input.value = '';
+      onSuccess();
     } else {
-      // Create
-      await addDoc(collection(db, "posts"), {
-        title,
-        author,
-        content,
-        createdAt: serverTimestamp(),
-        comments: []
-      });
+      alert("❌ 비밀번호가 틀렸습니다!");
+      input.value = '';
+      input.focus();
     }
-    document.getElementById('post-modal').style.display = 'none';
-    loadPosts();
-    closeDetail();
-  } catch (err) {
-    console.error("Error saving post: ", err);
-    alert("파이어베이스 설정이 필요합니다. firebase_guide.md를 확인해주세요.");
-  }
-};
+  };
+}
 
-// Edit Post
 function editPost(id, post) {
   document.getElementById('post-modal').style.display = 'flex';
   document.getElementById('modal-title').innerText = '글 수정하기';
   document.getElementById('post-id').value = id;
   document.getElementById('title-input').value = post.title;
   document.getElementById('author-input').value = post.author;
+  document.getElementById('password-input').value = post.password;
   document.getElementById('content-input').value = post.content;
 }
 
-// Delete Post
-async function deletePost(id) {
-  if (confirm("정말로 이 글을 삭제하시겠습니까?")) {
-    await deleteDoc(doc(db, "posts", id));
-    closeDetail();
+window.closeDetail = function () {
+  postTable.style.display = 'table';
+  postDetail.style.display = 'none';
+  loadPosts();
+};
+
+window.deletePost = function (id) {
+  if (confirm("정말로 삭제하시겠습니까?")) {
+    db.collection("posts").doc(id).delete().then(() => window.closeDetail());
   }
-}
-
-// --- Comments Logic ---
-
-function renderComments(comments, postId) {
-  commentList.innerHTML = "";
-  comments.forEach((c, index) => {
-    const div = document.createElement('div');
-    div.style.padding = "0.5rem";
-    div.style.borderBottom = "1px solid #eee";
-    div.innerHTML = `
-      <strong>익명:</strong> ${c} 
-      <span style="color: red; cursor: pointer; font-size: 0.8rem; margin-left: 1rem;" onclick="deleteComment('${postId}', '${c}')">x</span>
-    `;
-    commentList.appendChild(div);
-  });
-}
-
-window.addComment = async () => {
-  const input = document.getElementById('comment-input');
-  const text = input.value;
-  if (!text) return;
-
-  const docRef = doc(db, "posts", window.currentPostId);
-  await updateDoc(docRef, {
-    comments: arrayUnion(text)
-  });
-  input.value = "";
-  viewPost(window.currentPostId);
 };
 
-window.deleteComment = async (postId, text) => {
-  const docRef = doc(db, "posts", postId);
-  await updateDoc(docRef, {
-    comments: arrayRemove(text)
-  });
-  viewPost(postId);
-};
-
-// Initial Load
 loadPosts();
-
-// Expose globals for HTML
-window.closeDetail = closeDetail;
-window.deletePost = deletePost;
-window.editPost = editPost;

@@ -1,12 +1,16 @@
 <!DOCTYPE html>
 <html lang="ko">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>로봇소프트웨어과 - 홈</title>
   <link rel="stylesheet" href="style.css">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap"
+    rel="stylesheet">
 </head>
+
 <body>
 
   <header>
@@ -47,8 +51,9 @@
 
         <section class="section-card">
           <h2>학과앨범</h2>
-          <div style="height: 200px; background: #eee; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-top: 1rem;">
-             앨범 이미지가 여기에 표시됩니다
+          <div
+            style="height: 200px; background: #eee; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-top: 1rem;">
+            앨범 이미지가 여기에 표시됩니다
           </div>
         </section>
       </div>
@@ -102,8 +107,10 @@
       <div id="post-detail" style="display: none; border-top: 2px solid #2D3FE2; padding-top: 2rem;">
         <h3 id="detail-title"></h3>
         <p id="detail-meta" style="color: #666; font-size: 0.9rem; margin-bottom: 1rem;"></p>
-        <div id="detail-content" style="min-height: 200px; padding: 1rem; border: 1px solid #eee; border-radius: 4px; margin-bottom: 2rem;"></div>
-        
+        <div id="detail-content"
+          style="min-height: 200px; padding: 1rem; border: 1px solid #eee; border-radius: 4px; margin-bottom: 2rem;">
+        </div>
+
         <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
           <button class="btn" style="background: #ccc;" onclick="closeDetail()">목록으로</button>
           <button class="btn" style="background: #ffc107;" id="edit-btn">수정</button>
@@ -132,6 +139,8 @@
         <input type="text" id="title-input" required>
         <label>작성자</label>
         <input type="text" id="author-input" required>
+        <label>비밀번호 (4자리)</label>
+        <input type="password" id="password-input" maxlength="4" placeholder="수정/삭제용 4자리 숫자" required>
         <label>내용</label>
         <textarea id="content-input" rows="10" required></textarea>
         <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1rem;">
@@ -142,12 +151,30 @@
     </div>
   </div>
 
+  <div id="password-check-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 3000;">
+    <div class="modal-content" style="max-width: 320px; text-align: center; padding: 2rem; border-radius: 12px; background: #fff; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+      <h3 style="margin-bottom: 0.5rem;">비밀번호 확인</h3>
+      <p style="margin-bottom: 1.5rem; color: #666; font-size: 0.9rem; line-height: 1.4;">글을 작성할 때 설정한<br>비밀번호 4자리를 입력하세요.</p>
+      
+      <input type="password" id="check-password-input" maxlength="4" 
+             style="width: 100%; text-align: center; font-size: 1.8rem; letter-spacing: 0.8rem; padding: 10px; border: 2px solid #ddd; border-radius: 8px; margin-bottom: 1.5rem; outline: none; transition: border-color 0.3s;"
+             onfocus="this.style.borderColor='#2D3FE2'" onblur="this.style.borderColor='#ddd'" required>
+      
+      <div style="display: flex; gap: 0.8rem;">
+        <button class="btn" style="background: #f0f0f0; flex: 1; padding: 12px; color: #333;" onclick="closeCheckModal()">취소</button>
+        <button class="btn btn-primary" style="flex: 1; padding: 12px;" id="confirm-pwd-btn">확인</button>
+      </div>
+    </div>
+  </div>
+
   <footer>
     <p>&copy; 2026 로봇소프트웨어과. All rights reserved.</p>
   </footer>
 
   <!-- Firebase SDKs -->
-  <script type="module" src="app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="app.js"></script>
   <script>
     function showSection(sectionId) {
       document.getElementById('home-section').style.display = sectionId === 'home' ? 'block' : 'none';
@@ -165,6 +192,12 @@
     function closeModal() {
       document.getElementById('post-modal').style.display = 'none';
     }
+
+    function closeCheckModal() {
+      document.getElementById('password-check-modal').style.display = 'none';
+      document.getElementById('check-password-input').value = '';
+    }
   </script>
 </body>
+
 </html>
